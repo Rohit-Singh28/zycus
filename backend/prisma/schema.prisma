@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProductStatus {
+  HEALTHY
+  LOW_STOCK
+  DEMAND_SPIKE
+  CRITICAL
+}
+
+enum Direction {
+  INCREASE
+  DECREASE
+  HOLD
+}
+
+enum SuggestionStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum TriggerReason {
+  INITIAL
+  INVENTORY_LOW
+  DEMAND_SPIKE
+  MANUAL
+}
+
+enum InventoryTransactionType {
+  SALE
+  RESTOCK
+  MANUAL_ADJUSTMENT
+  REORDER_ACCEPTED
+}
+
+enum UserRole {
+  MERCHANDISER
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(MERCHANDISER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Product {
+  id                    String                  @id @default(cuid())
+  sku                   String                  @unique
+  name                  String
+  category              String
+  currentPrice          Decimal                 @db.Decimal(10, 2)
+  stockLevel            Int
+  reorderThreshold      Int
+  demandVelocity        Float
+  status                ProductStatus           @default(HEALTHY)
+  costPrice             Decimal?                @db.Decimal(10, 2)
+  supplierId            String?
+  marginFloor           Decimal?                @db.Decimal(10, 2)
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  inventorySnapshots    InventorySnapshot[]
+  pricingSuggestions    PricingSuggestion[]
+  reorderSuggestions    ReorderSuggestion[]
+  inventoryTransactions InventoryTransaction[]
+
+  @@index([category, status])
+  @@index([status, stockLevel])
+}
+
+model InventorySnapshot {
+  id             String   @id @default(cuid())
+  productId      String
+  stockLevel     Int
+  demandVelocity Float
+  createdAt      DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+}
+
+model PricingSuggestion {
+  id              String            @id @default(cuid())
+  productId       String
+  currentPrice    Decimal           @db.Decimal(10, 2)
+  recommendedPrice Decimal           @db.Decimal(10, 2)
+  direction       Direction
+  confidence      Float
+  reasoning       String
+  status          SuggestionStatus  @default(PENDING)
+  triggerReason   TriggerReason
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  acceptedAt      DateTime?
+  rejectedAt      DateTime?
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, status])
+  @@index([productId, triggerReason])
+}
+
+model ReorderSuggestion {
+  id                 String            @id @default(cuid())
+  productId          String
+  currentStock       Int
+  recommendedQuantity Int
+  leadTimeDays       Int
+  confidence         Float
+  reasoning          String
+  status             SuggestionStatus  @default(PENDING)
+  triggerReason      TriggerReason
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  acceptedAt         DateTime?
+  rejectedAt         DateTime?
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, status])
+  @@index([productId, triggerReason])
+}
+
+model InventoryTransaction {
+  id        String                    @id @default(cuid())
+  productId String
+  quantity  Int
+  type      InventoryTransactionType
+  createdAt DateTime                  @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+}

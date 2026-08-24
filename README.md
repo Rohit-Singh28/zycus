@@ -12,6 +12,18 @@ The preview shows the dashboard product catalog, pending approval cards, product
 
 The screenshot is stored at `docs/stockpulse-dashboard.png` so this preview renders in GitHub and other Markdown viewers.
 
+## Screenshots
+
+![Product overview screenshot](docs/Screenshot%202026-08-24%20144531.png)
+
+![Product detail screenshot](docs/Screenshot%202026-08-24%20145822.png)
+
+![Inventory actions screenshot](docs/Screenshot%202026-08-24%20145839.png)
+
+![Approval flow screenshot](docs/Screenshot%202026-08-24%20145852.png)
+
+![Dashboard detail screenshot](docs/Screenshot%202026-08-24%20145902.png)
+
 ## Requirements
 
 - Node.js 20 or newer
